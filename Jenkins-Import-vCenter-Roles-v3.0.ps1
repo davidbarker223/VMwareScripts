@@ -5,8 +5,8 @@ $vcenters = $vcenters.Split(',')
 #Set-PowerCLIConfiguration -Scope AllUsers -InvalidCertificateAction Ignore -Confirm:$false
 #Set-PowerCLIConfiguration -Scope AllUsers -ParticipateInCEIP $false -Confirm:$false
 
-#Change version -like number to match installed version, must be higher than version 12
-Get-Module -ListAvailable VMware* | Where-Object Version -like  12.* | Where-Object Script -eq VMware.VimAutomation.Core | Import-Module -ErrorAction SilentlyContinue
+#Works with VMware.PowerCLI 12/13 and VCF.PowerCLI 9.x
+Import-Module VMware.VimAutomation.Core -ErrorAction Stop
 
 
 $VIRoleFilePath = "D:\jenkinshome\Scripts\roles"

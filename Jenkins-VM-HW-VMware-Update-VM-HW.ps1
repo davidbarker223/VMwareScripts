@@ -1,11 +1,11 @@
-param($vcenters, $username, $password, $email, $vmx_version, $file)
+param($vcenters, $username, $password, $email, $vmx_version, $file, $from, $smtpserver)
 
 $Date=(Get-Date -Format yyyy-MM-dd_HH-mm)
 
 $ReportExport = "$env:WORKSPACE\VMware-Update-VM-HW-Report"
 
-#Change version -like number to match installed version, must be higher than version 12
-Get-Module -ListAvailable VMware* | Where-Object Version -like  12.* | Where-Object Script -eq VMware.VimAutomation.Core | Import-Module -ErrorAction SilentlyContinue
+#Works with VMware.PowerCLI 12/13 and VCF.PowerCLI 9.x
+Import-Module VMware.VimAutomation.Core -ErrorAction Stop
 
 $VCSServers = $vcenters
 $VCSServers = $VCSServers.Split(',')
@@ -30,7 +30,7 @@ foreach ($VCSServer in $VCSServers) {
         write-host "Collecting Config Info on VMs in vCenter $VCSServer...." -foregroundcolor Yellow
         $TargetVMs = foreach($TargetVM in $TargetVMs_VC) {
             $TargetVM = $TargetVM.Name
-            Get-VM -Name $TargetVM | Where-Object {$_.ExtensionData.Config.GuestFullName -match "Microsoft Windows Server 201" -or $_.ExtensionData.Config.GuestFullName -match "Microsoft Windows Server 2008 R2" -or $_.ExtensionData.Config.GuestFullName -match "Microsoft Windows 7" -or $_.ExtensionData.Config.GuestFullName -match "Microsoft Windows 8" -or $_.ExtensionData.Config.GuestFullName -match "Microsoft Windows 10"}
+            Get-VM -Name $TargetVM | Where-Object {$_.ExtensionData.Config.GuestFullName -match '^Microsoft Windows'}
         }
         write-host "Collection Complete on VMs in vCenter $VCSServer" -foregroundcolor Green
 
@@ -92,6 +92,6 @@ foreach ($VCSServer in $VCSServers) {
 
 Stop-Transcript
 
-if ($null -ne $email){
-    Send-MailMessage -To $email -From "" -Subject "VMware-Update-VM-HW-Report-$Date" -Attachments "$ReportExport\VMware-Update-VM-HW-Report-$Date.txt" -SmtpServer '' -Port 25 -WarningAction Ignore
+if ($email -and $from -and $smtpserver){
+    Send-MailMessage -To $email -From $from -Subject "VMware-Update-VM-HW-Report-$Date" -Attachments "$ReportExport\VMware-Update-VM-HW-Report-$Date.txt" -SmtpServer $smtpserver -Port 25 -WarningAction Ignore
 }
