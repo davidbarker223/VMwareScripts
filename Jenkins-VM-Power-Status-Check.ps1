@@ -56,6 +56,9 @@ foreach ($VCSServer in $VCSServers) {
 
 Stop-Transcript
 
+if ($email -and -not ($from -and $smtpserver)) {
+    Write-Warning "Report email not sent: set the from and smtpserver parameters"
+}
 if ($email -and $from -and $smtpserver){
     Send-MailMessage -To $email -From $from -Subject "VMware-VM-Power-Status-Check-Report-$Date" -Attachments "$ReportExport\VMware-VM-Power-Status-Check-Report-$Date.txt" -SmtpServer $smtpserver -Port 25 -WarningAction Ignore
 }
