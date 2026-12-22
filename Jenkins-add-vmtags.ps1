@@ -1,16 +1,35 @@
 param($vcenter,$username,$password,$vmname,$envtag,$apptag,$exctag,$backtag)
-if($vmname)
-{($vmname = $vmname -split "`n")}
-Set-PowerCLIConfiguration -InvalidCertificateAction Ignore -Confirm:$false
-$ErrorActionPreference = 'SilentlyContinue'
+$ErrorActionPreference = 'Stop'
+if ($vmname) { $vmname = @($vmname -split '\r?\n' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+if (-not $vmname) { Write-Host "No VM names given" -ForegroundColor Red; exit 1 }
+$tags = @($envtag, $apptag, $exctag, $backtag) | Where-Object { $_ }
+Set-PowerCLIConfiguration -InvalidCertificateAction Ignore -Confirm:$false | Out-Null
 
-Connect-VIServer -Server $vcenter -user $username -password $password -Force
+$failed = 0
+try {
+    Connect-VIServer -Server $vcenter -User $username -Password $password -Force | Out-Null
 
-Write-host "Adding tag on $vmname" -ForegroundColor Green
-Get-Vm $vmname | New-TagAssignment -tag $envtag -confirm:$false
-Get-Vm $vmname | New-TagAssignment -tag $apptag -confirm:$false
-Get-Vm $vmname | New-TagAssignment -tag $exctag -confirm:$false
-if ($backtag) { Get-Vm $vmname | New-TagAssignment -tag $backtag -confirm:$false }
+    foreach ($name in $vmname) {
+        try {
+            Write-Host "Adding tags on $name" -ForegroundColor Green
+            $vm = Get-VM -Name $name
+            foreach ($tag in $tags) { $vm | New-TagAssignment -Tag $tag -Confirm:$false | Out-Null }
+        }
+        catch {
+            Write-Host "FAILED on ${name}: $($_.Exception.Message)" -ForegroundColor Red
+            $failed++
+        }
+    }
+}
+catch {
+    Write-Host "FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    $failed++
+}
+finally {
+    Disconnect-VIServer -Server $vcenter -Force -Confirm:$false -ErrorAction SilentlyContinue
+}
 
-Disconnect-VIServer -Server $vcenter -Confirm:$False
-
+if ($failed) {
+    Write-Host "$failed item(s) failed" -ForegroundColor Red
+    exit 1
+}
