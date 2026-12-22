@@ -1,7 +1,7 @@
 param($vcenters, $username, $password, $file, $VM_NIC_Connect_at_Power_On, $VM_NIC_Connected)
 
-#Change version -like number to match installed version, must be higher than version 12
-Get-Module -ListAvailable VMware* | Where-Object Version -like  12.* | Where-Object Script -eq VMware.VimAutomation.Core | Import-Module -ErrorAction SilentlyContinue
+#Works with VMware.PowerCLI 12/13 and VCF.PowerCLI 9.x
+Import-Module VMware.VimAutomation.Core -ErrorAction Stop
 
 $VCSServers = $vcenters
 $VCSServers = $VCSServers.Split(',')

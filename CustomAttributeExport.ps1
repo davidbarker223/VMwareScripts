@@ -1,26 +1,30 @@
-#Change this to the vcenter you're connecting
-connect-viserver #vCenter
+param (
+    [Parameter(Mandatory = $true)]
+    [string]$vcenter,
+    # Where the csv file is saved
+    [string]$OutputPath = "C:\Temp\attributeexport.csv"
+)
+
+Connect-VIServer -Server $vcenter -ErrorAction Stop | Out-Null
 
 $Report = @()
 
-Get-VM | foreach{
+Get-VM | foreach {
 
-$Summary = "" | Select VMName
+    $Summary = "" | Select VMName
 
-$Summary.VMName = $_.Name
+    $Summary.VMName = $_.Name
 
-$_ | Get-Annotation | foreach{
+    $_ | Get-Annotation | foreach {
 
-Add-Member -InputObject $Summary -MemberType NoteProperty -Name $_.Name -Value $_.Value
+        Add-Member -InputObject $Summary -MemberType NoteProperty -Name $_.Name -Value $_.Value
+
+    }
+
+    $Report += $Summary
 
 }
 
-$Report += $Summary
+$Report | Export-Csv -Path $OutputPath -NoTypeInformation
 
-}
-
-#Change the Path to where you want the csv file saved
-$Report | Export-Csv -Path C:\Temp\attributeexport.csv -NoTypeInformation
-
-#Change this to the vcenter set at the top
-Disconnect-VIServer -Server #vCenter -Confirm:$False
+Disconnect-VIServer -Server $vcenter -Confirm:$false

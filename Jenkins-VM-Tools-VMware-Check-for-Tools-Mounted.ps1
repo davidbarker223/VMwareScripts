@@ -1,11 +1,11 @@
-param($vcenters, $username, $password, $email)
+param($vcenters, $username, $password, $email, $from, $smtpserver)
 
 $Date=(Get-Date -Format yyyy-MM-dd_HH-mm)
 
 $ReportExport = "$env:WORKSPACE\VMware-Tools-Mount-Report"
 
-#Change version -like number to match installed version, must be higher than version 12
-Get-Module -ListAvailable VMware* | Where-Object Version -like  12.* | Where-Object Script -eq VMware.VimAutomation.Core | Import-Module -ErrorAction SilentlyContinue
+#Works with VMware.PowerCLI 12/13 and VCF.PowerCLI 9.x
+Import-Module VMware.VimAutomation.Core -ErrorAction Stop
 
 $VCSServers = $vcenters
 $VCSServers = $VCSServers.Split(',')
@@ -30,6 +30,9 @@ foreach ($VCSServer in $VCSServers) {
 }
 
 Stop-Transcript
-if ($null -ne $email){
-    Send-MailMessage -To $email -From "" -Subject "VMware-Tools-Mount-Report-$Date" -Attachments "$ReportExport\VMware-Tools-Mount-Report-$Date.txt" -SmtpServer '' -Port 25 -WarningAction Ignore
+if ($email -and -not ($from -and $smtpserver)) {
+    Write-Warning "Report email not sent: set the from and smtpserver parameters"
+}
+if ($email -and $from -and $smtpserver){
+    Send-MailMessage -To $email -From $from -Subject "VMware-Tools-Mount-Report-$Date" -Attachments "$ReportExport\VMware-Tools-Mount-Report-$Date.txt" -SmtpServer $smtpserver -Port 25 -WarningAction Ignore
 }

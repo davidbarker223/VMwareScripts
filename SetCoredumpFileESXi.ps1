@@ -1,28 +1,25 @@
-connect-viserver #vCenter
-Param (
-  [Parameter(Mandatory=$true)]
-    [string]$vcenter,
-  [Parameter(Mandatory=$true)]
-    [string]$user,
-  [Parameter(Mandatory=$true)]
-    [string]$password,
-  [Parameter(Mandatory=$true)]
-    [string]$datastore
-) Connect-VIServer -Server $vcenter -user $user -Password $password $GetHost = Get-VMhost 
-$vcenter = "vcenter"
-Foreach ($hst in $GetHost)
-{
-Get-VMhost $hst 
-$datastore = "datastorename"
-$hst = "hostname"
-$esxcli = Get-VMHost $hst | Get-EsxCli
-$esxcli.system.coredump.file.add($null,$datastore, $true, $hst)
-} Disconnect-VIServer $vcenter -Force -Confirm:$false -ErrorAction SilentlyContinue
+# Sets a coredump file on the given datastore for every ESXi host in the vCenter.
+param (
+    [Parameter(Mandatory = $true)]
+    [string]$vcenter,
+    [Parameter(Mandatory = $true)]
+    [string]$user,
+    [Parameter(Mandatory = $true)]
+    [string]$password,
+    [Parameter(Mandatory = $true)]
+    [string]$datastore
+)
 
+Connect-VIServer -Server $vcenter -User $user -Password $password -ErrorAction Stop | Out-Null
 
-#Simplified Version
+foreach ($hst in Get-VMHost) {
+    Write-Host "Adding coredump file for $($hst.Name) on $datastore"
+    $esxcli = Get-EsxCli -VMHost $hst -V2
+    $esxcli.system.coredump.file.add.Invoke(@{
+        datastore = $datastore
+        enable    = $true
+        file      = $hst.Name
+    })
+}
 
-$datastore = "datastorename"
-$hst = "hostname"
-$esxcli = Get-VMHost $hst | Get-EsxCli
-$esxcli.system.coredump.file.add($null,$datastore, $true, $hst)
+Disconnect-VIServer -Server $vcenter -Force -Confirm:$false -ErrorAction SilentlyContinue
