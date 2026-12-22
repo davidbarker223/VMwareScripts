@@ -7,24 +7,10 @@ param (
 
 Connect-VIServer -Server $vcenter -ErrorAction Stop | Out-Null
 
-$Report = @()
-
-Get-VM | foreach {
-
-    $Summary = "" | Select VMName
-
-    $Summary.VMName = $_.Name
-
-    $_ | Get-Annotation | foreach {
-
-        Add-Member -InputObject $Summary -MemberType NoteProperty -Name $_.Name -Value $_.Value
-
-    }
-
-    $Report += $Summary
-
-}
-
-$Report | Export-Csv -Path $OutputPath -NoTypeInformation
+Get-VM | ForEach-Object {
+    $Summary = [ordered]@{ VMName = $_.Name }
+    $_ | Get-Annotation | ForEach-Object { $Summary[$_.Name] = $_.Value }
+    [pscustomobject]$Summary
+} | Export-Csv -Path $OutputPath -NoTypeInformation
 
 Disconnect-VIServer -Server $vcenter -Confirm:$false
