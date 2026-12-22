@@ -31,6 +31,8 @@ foreach ($VCSServer in $VCSServers) {
 
     $advSettings | Select-Object Name,Value | Format-Table -AutoSize
     write-host "Check VMHost Adv Config in vCenter $VCSServer is as expected, then continue" -foregroundcolor Cyan
+
+    Disconnect-viserver -Server $VCSServer -Force -Confirm:$false
 }
 
 Stop-Transcript
@@ -39,5 +41,11 @@ if ($email -and -not ($from -and $smtpserver)) {
     Write-Warning "Report email not sent: set the from and smtpserver parameters"
 }
 if ($email -and $from -and $smtpserver){
-    Send-MailMessage -To $email -From $from -Subject "VMware-Check-Host-Tools-Files-Report-$Date" -Attachments "$ReportExport\VMware-Check-Host-Tools-Files-Report-$Date.txt" -SmtpServer $smtpserver -Port 25 -WarningAction Ignore
+    try {
+        Send-MailMessage -To $email -From $from -Subject "VMware-Check-Host-Tools-Files-Report-$Date" -Attachments "$ReportExport\VMware-Check-Host-Tools-Files-Report-$Date.txt" -SmtpServer $smtpserver -Port 25 -WarningAction Ignore -ErrorAction Stop
+    }
+    catch {
+        Write-Host "FAILED to send report email: $($_.Exception.Message)" -ForegroundColor Red
+        exit 1
+    }
 }
