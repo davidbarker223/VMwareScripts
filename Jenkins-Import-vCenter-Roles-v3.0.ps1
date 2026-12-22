@@ -29,18 +29,28 @@ foreach ($vcenter in $vcenters) {
             
         $VIRole = Get-VIRole -Name $VIRoleName -ErrorAction SilentlyContinue
 
-            if ($VIRole.Name -notmatch $VIRoleName) {
+            if (-not $VIRole) {
                 Write-Host "Role $VIRoleName Not Found in $($vcenter), progressing..." -ForegroundColor Yellow
                 Write-Host "Importing Role $VIRoleName in $($vcenter)..." -ForegroundColor Green
                 New-VIRole -Name $VIRoleName -Privilege (Get-VIPrivilege -Id $VIRoleFileContent -ErrorAction SilentlyContinue)
                 Continue Role
                 
             }
-            if (Compare-Object $VIRole.PrivilegeList $VIRoleFileContent) {
+            # Only change what differs, adding before removing, so nobody loses access mid-update.
+            # System.* privileges are on every role and can't be removed, so they are left alone.
+            $RoleDiff = @(Compare-Object $VIRole.PrivilegeList $VIRoleFileContent)
+            $ToAdd = @($RoleDiff | Where-Object SideIndicator -eq '=>' | ForEach-Object InputObject)
+            $ToRemove = @($RoleDiff | Where-Object SideIndicator -eq '<=' | ForEach-Object InputObject | Where-Object { $_ -notlike 'System.*' })
+            if ($ToAdd -or $ToRemove) {
                 Write-Host "Role $($VIRole.Name) changed in $($vcenter), updating..." -ForegroundColor Green
-                set-VIRole -Role $VIRoleName -RemovePrivilege *
-                Start-Sleep 2
-                set-VIRole -Role $VIRoleName -AddPrivilege (Get-VIPrivilege -Id $VIRoleFileContent -ErrorAction SilentlyContinue)
+                if ($ToAdd) {
+                    Write-Host "  Adding: $($ToAdd -join ', ')"
+                    Set-VIRole -Role $VIRole -AddPrivilege (Get-VIPrivilege -Id $ToAdd) | Out-Null
+                }
+                if ($ToRemove) {
+                    Write-Host "  Removing: $($ToRemove -join ', ')"
+                    Set-VIRole -Role $VIRole -RemovePrivilege (Get-VIPrivilege -Id $ToRemove) | Out-Null
+                }
             }
             else {
                 Write-Host "Role $($VIRole.Name) unchanged in $($vcenter), skipping..." -ForegroundColor Green
