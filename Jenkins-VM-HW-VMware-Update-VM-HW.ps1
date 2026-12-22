@@ -34,6 +34,8 @@ foreach ($VCSServer in $VCSServers) {
         }
         write-host "Collection Complete on VMs in vCenter $VCSServer" -foregroundcolor Green
 
+        $NoToolsVMs = @()
+
         #Configure VM Tools policy
         write-host "Configuring VMware HW Update Policy and reboot VMs in vCenter $VCSServer...." -foregroundcolor Yellow
         foreach ($VM in $TargetVMs) {
@@ -62,8 +64,14 @@ foreach ($VCSServer in $VCSServers) {
                 Start-Sleep 2
                 $vmGuestState = Get-VM $VM
                 if ($vmGuestState.PowerState -eq 'PoweredOn'){
-                    $vmGuestState | Where-Object {$_.Guest.State -eq "Running"} | Restart-VMGuest -Confirm:$false
-                    $vmGuestState | Where-Object {$_.Guest.State -eq "NotRunning"} | Restart-VM -Confirm:$false
+                    if ($vmGuestState.Guest.State -eq "Running") {
+                        $vmGuestState | Restart-VMGuest -Confirm:$false
+                    }
+                    else {
+                        # No VMware Tools, so no clean guest reboot. Don't power-reset it: the upgrade applies at its next restart.
+                        Write-Host "VMware Tools not running on $($vmGuestState.Name): not restarting, HW upgrade will apply at next restart" -ForegroundColor Yellow
+                        $NoToolsVMs += $vmGuestState.Name
+                    }
                 }
                 
 
@@ -71,6 +79,9 @@ foreach ($VCSServer in $VCSServers) {
         }
 
         write-host "VMware HW Update Policy and reboot Update Complete on VMs in vCenter $VCSServer" -foregroundcolor Green
+        if ($NoToolsVMs) {
+            write-host "Not restarted (VMware Tools not running), restart these manually: $($NoToolsVMs -join ', ')" -foregroundcolor Yellow
+        }
     
         write-host "Collecting Updated Config Info on VMs in vCenter $VCSServer...." -foregroundcolor Yellow
         #VM Tools Config Check
