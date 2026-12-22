@@ -6,7 +6,6 @@ PowerCLI scripts for managing vSphere. Most run as Jenkins jobs; a few are run b
 
 - PowerShell 5.1 or 7.x
 - VMware PowerCLI 12/13 or VCF.PowerCLI 9.x (`VMware.VimAutomation.Core`)
-- For the Jenkins jobs: `VMwareJobs.psm1` must be in the same folder as the scripts. They load it from there.
 
 ## Jenkins jobs
 

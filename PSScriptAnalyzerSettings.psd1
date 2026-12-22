@@ -5,8 +5,6 @@
         'PSAvoidUsingWriteHost',
         # Jenkins passes passwords as plain parameters today
         'PSAvoidUsingPlainTextForPassword',
-        'PSAvoidUsingUsernameAndPasswordParams',
-        # Gives false alarms for parameters used inside Invoke-VCenterJob -Action blocks
-        'PSReviewUnusedParameter'
+        'PSAvoidUsingUsernameAndPasswordParams'
     )
 }

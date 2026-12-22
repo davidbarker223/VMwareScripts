@@ -1,12 +1,12 @@
 param($vcenters, $username, $password)
 
-$vcenters = ConvertTo-NameList $vcenters -Comma
+$vcenters = $vcenters.Split(',')
 
 #Set-PowerCLIConfiguration -Scope AllUsers -InvalidCertificateAction Ignore -Confirm:$false
 #Set-PowerCLIConfiguration -Scope AllUsers -ParticipateInCEIP $false -Confirm:$false
 
-Import-Module (Join-Path $PSScriptRoot 'VMwareJobs.psm1') -Force
-Import-PowerCLICore
+#Works with VMware.PowerCLI 12/13 and VCF.PowerCLI 9.x
+Import-Module VMware.VimAutomation.Core -ErrorAction Stop
 
 
 $VIRoleFilePath = "D:\jenkinshome\Scripts\roles"
