@@ -1,10 +1,9 @@
 param($vcenters, $username, $password, $file, $VM_NIC_Connect_at_Power_On, $VM_NIC_Connected)
 
-#Works with VMware.PowerCLI 12/13 and VCF.PowerCLI 9.x
-Import-Module VMware.VimAutomation.Core -ErrorAction Stop
+Import-Module (Join-Path $PSScriptRoot 'VMwareJobs.psm1') -Force
+Import-PowerCLICore
 
-$VCSServers = $vcenters
-$VCSServers = $VCSServers.Split(',')
+$VCSServers = ConvertTo-NameList $vcenters -Comma
 
 $TargetVMList = $file
 $TargetVMs = Import-Csv $TargetVMList
